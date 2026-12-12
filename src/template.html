@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>이보의 iPhone</title>
-<meta property="og:title" content="이보의 iPhone">
+<title>누군가의 iPhone</title>
+<meta property="og:title" content="누군가의 iPhone">
 <meta property="og:description" content="잠금화면에 알림이 쌓여 있어요. 눌러서 전원을 켜 보세요.">
 <meta property="og:type" content="website">
 <script>
 /* 내용은 여기서 바꾸면 돼요 */
-/* 글자만 고치면 돼요. 따옴표(')와 쉼표(,)는 지우지 마세요. 시간은 24시간제(예: 14:22)로 적어요. */
+/* 처음에 독자가 입력한 이름이 {이름} 자리에 들어가요. {이름이/가} {이름은/는} {이름을/를} {이름아/야}처럼 쓰면 받침에 맞춰 조사가 붙고, {가린이름}은 '김*희'처럼 가운데를 가려요.
+   글자만 고치면 돼요. 따옴표(')와 쉼표(,)는 지우지 마세요. 시간은 24시간제(예: 14:22)로 적어요. */
 const DATA = {
-  owner: { device: '이보의 iPhone', boot: '이보의 iPhone' },
+  owner: { device: '{이름}의 iPhone', boot: '{이름}의 iPhone', askTitle: '이름을 입력해 주세요', askSub: '이 휴대폰의 주인이 될 이름이에요' },
   partner: { name: '박영범', avatar: 'avatar' },
 
   clock: '17:12',                 // 처음 켰을 때 시각 (이후 실제 시간만큼 흘러가요)
@@ -95,7 +96,7 @@ const DATA = {
     ]},
     { id: 'card', name: '현대카드', unread: 0, msgs: [
       { date: '2026년 12월 5일 토요일' },
-      { t: '16:42', from: '현대카드', text: '[Web발신] 현대카드 승인 이*보 89,000원 일시불 12/05 16:42 과일한바구니 망원점' }
+      { t: '16:42', from: '현대카드', text: '[Web발신] 현대카드 승인 {가린이름} 89,000원 일시불 12/05 16:42 과일한바구니 망원점' }
     ]},
     { id: 'parcel', name: 'CJ대한통운', unread: 0, msgs: [
       { date: '2026년 12월 3일 목요일' },
@@ -422,12 +423,12 @@ const DATA = {
       name: '박영범, 영범이 어머님',
       mom: '영범이 어머님',
       initials: ['영', '엄', '나'],
-      invite: '박영범님이 영범이 어머님, 이보님을 초대했습니다.',
+      invite: '박영범님이 영범이 어머님, {이름}님을 초대했습니다.',
       yb: [
         '엄마, 여기서 같이 말씀드릴게요',
         '이제 저희 일에 간섭하지 마세요',
-        '저한테는 이보가 제일 중요해요. 엄마가 뭐라고 하셔도 그건 안 바뀌어요',
-        '그리고 앞으로 이보한테 따로 연락하지 마세요. 전화도 문자도요'
+        '저한테는 {이름이/가} 제일 중요해요. 엄마가 뭐라고 하셔도 그건 안 바뀌어요',
+        '그리고 앞으로 {이름}한테 따로 연락하지 마세요. 전화도 문자도요'
       ],
       leftSys: '박영범님이 나갔습니다.',
       momShock: ['영범아', '영범아 이게 지금 무슨 짓이야', '너 미쳤니?', '엄마한테 어떻게 이런 말을 해', '당장 다시 들어와'],
@@ -874,6 +875,15 @@ body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:#c9cbd0;back
 #chapter div{opacity:0;transition:opacity 1.2s .9s}
 #chapter.on{opacity:1;pointer-events:auto}
 #chapter.on div{opacity:1}
+/* name entry */
+#namebox{background:#000;z-index:96;color:#fff}
+.nb-in{position:absolute;left:40px;right:40px;top:300px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.nb-t{font-size:20px;font-weight:700}
+.nb-s{font-size:13px;opacity:.6;margin-bottom:12px}
+#nameInput{width:100%;height:50px;border-radius:14px;border:0;background:#2c2c2e;color:#fff;font-family:inherit;font-size:18px;text-align:center;outline:0;-webkit-user-select:text;user-select:text}
+#nameInput::placeholder{color:#777}
+#nameOk{width:100%;height:50px;border-radius:14px;border:0;background:#007aff;color:#fff;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;margin-top:6px}
+#nameOk:disabled{background:#3a3a3c;color:#888;cursor:default}
 /* power anim */
 #blackout{position:absolute;inset:0;background:#000;z-index:90;opacity:0;pointer-events:none;transition:opacity .35s}
 #blackout.on{opacity:1}
@@ -889,7 +899,8 @@ body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:#c9cbd0;back
     <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2C14 1.6 11.4.5 8.5.5S3 1.6 1.1 3.5l1.2 1.2C3.9 3.1 6.1 2.2 8.5 2.2zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2c-1.3-1.2-3.1-2-5-2s-3.7.8-5 2l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.1.2 1.5.6L8.5 11 7 9.6c.4-.4.9-.6 1.5-.6z" fill="currentColor"/></svg>
     <svg width="28" height="13" viewBox="0 0 28 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect id="batFill" x="2" y="2" width="14" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2z" fill="currentColor" opacity=".45"/></svg>
   </span></div>
-  <div class="layer on" id="off"><div class="t">눌러서 전원 켜기</div></div>
+  <div class="layer on" id="namebox"><div class="nb-in"><div class="nb-t"></div><div class="nb-s"></div><input id="nameInput" type="text" maxlength="10" autocomplete="off" enterkeyhint="done" placeholder="이름"><button id="nameOk" disabled>확인</button></div></div>
+  <div class="layer" id="off"><div class="t">눌러서 전원 켜기</div></div>
   <div class="layer" id="boot"><div class="ring"></div><div class="nm" id="bootName"></div></div>
   <div class="layer" id="home"></div>
   <div class="layer" id="lock"></div>
@@ -903,7 +914,7 @@ body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:#c9cbd0;back
   <div id="blackout"></div>
   <div id="chapter"></div>
 </div></div></div></div>
-<div class="under"><div class="hint" id="hint">화면을 눌러 전원을 켜 보세요</div><button class="pwr" id="pwr" hidden>화면 끄기</button></div>
+<div class="under"><div class="hint" id="hint">이름을 입력하면 시작돼요</div><button class="pwr" id="pwr" hidden>화면 끄기</button></div>
 <script>const IMG = /*__IMG__*/;</script>
 <script>
 (function(){
@@ -943,7 +954,27 @@ function setScene(part){
   S.kakao.forEach((r,i)=>r.ts=S.kakao.length-i);S.sms.forEach((r,i)=>r.ts=S.sms.length-i);
   t0=Date.now();const[h,m]=Z.clock.split(':').map(Number);baseMin=h*60+m;
 }
+function hasJong(w){const c=String(w).trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0}
+function maskName(n){n=String(n);if(n.length<=1)return n;if(n.length===2)return n[0]+'*';return n[0]+'*'.repeat(n.length-2)+n[n.length-1]}
+function applyName(obj,name){
+  const j=hasJong(name);
+  const f=str=>str.replace(/\{이름이\/가\}/g,name+(j?'이':'가')).replace(/\{이름은\/는\}/g,name+(j?'은':'는')).replace(/\{이름을\/를\}/g,name+(j?'을':'를')).replace(/\{이름아\/야\}/g,name+(j?'아':'야')).replace(/\{가린이름\}/g,maskName(name)).replace(/\{이름\}/g,name);
+  const walk=o=>{for(const k in o){if(typeof o[k]==='string')o[k]=f(o[k]);else if(o[k]&&typeof o[k]==='object')walk(o[k])}};walk(obj);
+}
 setScene(D.prologue&&D.prologue.on?1:2);
+(function nameEntry(){
+  const box=$('#namebox'),inp=$('#nameInput'),ok=$('#nameOk');
+  $('.nb-t',box).textContent=D.owner.askTitle;$('.nb-s',box).textContent=D.owner.askSub;
+  try{const v=localStorage.getItem('phone_owner_name');if(v)inp.value=v}catch(e){}
+  const upd=()=>{ok.disabled=!inp.value.trim()};upd();
+  inp.addEventListener('input',upd);
+  const go=()=>{const n=inp.value.trim().slice(0,10);if(!n)return;try{localStorage.setItem('phone_owner_name',n)}catch(e){}
+    applyName(D,n);setScene(D.prologue&&D.prologue.on?1:2);
+    $('#ownerLabel').textContent=D.owner.device;$('#bootName').textContent=D.owner.boot;document.title=D.owner.device;
+    inp.blur();box.classList.remove('on');show('off',true);hint('화면을 눌러 전원을 켜 보세요');};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();go()}});
+  ok.onclick=go;
+})();
 function nowMin(){return (baseMin+Math.floor((Date.now()-t0)/60000))%1440}
 function hhmm(){const n=nowMin();return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function h12(t){const[h,m]=(t||hhmm()).split(':').map(Number);return ((h%12)||12)+':'+String(m).padStart(2,'0')}
@@ -975,7 +1006,7 @@ function fit(){
   $('#stageBox').style.width=414*s+'px'; $('#stageBox').style.height=868*s+'px';
 }
 addEventListener('resize',fit); fit();
-$('#ownerLabel').textContent=D.owner.device; $('#bootName').textContent=D.owner.boot;
+$('#ownerLabel').textContent=D.owner.device.replace(/\{이름\}/g,'누군가'); $('#bootName').textContent=D.owner.boot;
 $('#batFill').setAttribute('width',Math.max(2,Math.round(20*D.battery/100)));
 
 function setSB(m){SCR.dataset.sb=m}
