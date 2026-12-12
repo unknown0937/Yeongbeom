@@ -26,7 +26,7 @@ const DATA = {
   hint: '우리 첫 데이트 날 (6월 12일)',
   hintAfter: 4,
 
-  timers: { ringSeconds: 8, noCallbackSeconds: 20, noLocationSeconds: 6 },
+  timers: { ringSeconds: 8, noCallbackSeconds: 20, noLocationSeconds: 6, leaveHintSeconds: 10 },
   wallpaper: 'wall',
 
   /* 카톡: from이 '나'면 내가 보낸 말. react는 '하트' 또는 '체크'. deleted:true는 삭제된 메시지 */
@@ -417,6 +417,25 @@ const DATA = {
     hangup: ['잠깐만, 끊지 마', '1분만 더', '목소리 들으니까 이제야 좀 살 것 같아서 그래', '알았어. 대신 카톡 바로 봐'],
     missed: ['바빠?', '아니면 아직 화났구나', '괜찮아 기다릴게. 대신 한 번만 받아 줘'],
     noCallback: ['나 계속 휴대폰만 보고 있어', '네가 걸면 바로 받을게'],
+    /* 첫 통화 끝나면: 영범이가 엄마랑 나를 단톡방에 초대해서 선을 긋고 나가요. 내가 단톡방을 나가면 위치 요청으로 이어져요 */
+    fam: {
+      name: '박영범, 영범이 어머님',
+      mom: '영범이 어머님',
+      initials: ['영', '엄', '나'],
+      invite: '박영범님이 영범이 어머님, 이보님을 초대했습니다.',
+      yb: [
+        '엄마, 여기서 같이 말씀드릴게요',
+        '이제 저희 일에 간섭하지 마세요',
+        '저한테는 이보가 제일 중요해요. 엄마가 뭐라고 하셔도 그건 안 바뀌어요',
+        '그리고 앞으로 이보한테 따로 연락하지 마세요. 전화도 문자도요'
+      ],
+      leftSys: '박영범님이 나갔습니다.',
+      momShock: ['영범아', '영범아 이게 지금 무슨 짓이야', '너 미쳤니?', '엄마한테 어떻게 이런 말을 해', '당장 다시 들어와'],
+      nag: ['얘', '너는 안 말리고 뭐 하니?', '네가 우리 영범이한테 무슨 말을 했길래 애가 이래', '보고만 있을 거니?', '대답 좀 해 봐', '영범이한테 당장 전화해서 들어오라고 해', '어른이 말하는데 읽고도 대답을 안 해?'],
+      nagGap: 2.6,
+      leaveHint: ['그 단톡방 그냥 나와도 돼', '엄마 말 하나도 신경 쓰지 마. 나와'],
+      afterLeave: ['나왔어? 잘했어', '미안해. 이런 거 보게 해서']
+    },
     locReq: ['지금 있는 데 위치 좀 보내 줘', '내가 갈게. 이번엔 내가 너한테 갈게'],
     noLoc: ['안 보내 주면 너네 집 앞에서 밤새 기다릴 거야', '진짜야. 나 지금 그 정도로 진심이야'],
     afterLoc: ['봤어. 바로 갈게', '밖에 추우니까 나오지 말고 안에 있어', '가는 길에 뭐 좀 사 갈게 ㅎㅎ'],
@@ -627,6 +646,9 @@ body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:#c9cbd0;back
 .kb{background:#fff;color:#111;padding:8px 11px;border-radius:4px 16px 16px 16px;font-size:15px;line-height:1.4;max-width:240px;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-wrap;position:relative}
 .krow.me .kb{background:#fee500;border-radius:16px 4px 16px 16px}
 .krow.cont .kb{border-radius:16px}
+.ksys{margin:12px auto 4px;background:rgba(0,0,0,.14);color:#fff;border-radius:12px;padding:4px 12px;font-size:12px;width:max-content;max-width:100%;text-align:center;word-break:keep-all}
+.nav .rb .leave{font-size:14px;font-weight:700;color:#333;padding:5px 12px;border-radius:14px;background:rgba(255,255,255,.55)}
+.nav .rb .leave.hl{background:#fee500;animation:blink 1s ease-in-out infinite}
 .kb.deleted{color:#888;display:flex;gap:5px;align-items:center}
 .kt{font-size:10.5px;color:#556;white-space:nowrap;flex-shrink:0}
 .kt:empty{display:none}
@@ -990,13 +1012,14 @@ function updateBadges(){
 }
 
 /* ---------- notifications ---------- */
-function preview(m){if(m.deleted)return '삭제된 메시지입니다';if(m.type==='loc')return '위치를 공유했어요';return m.text}
+function gp(r,m){return r.group&&m.from&&!m.sys?m.from+': ':''}
+function preview(m){if(m.sys)return m.text;if(m.deleted)return '삭제된 메시지입니다';if(m.type==='loc')return '위치를 공유했어요';return m.text}
 function ncard(app,title,text,time,extra){
   const c=el('div','nc');c.innerHTML=`<div class="ai">${IC[app]}</div><div class="b"><div class="h"><span>${esc(title)}</span><span>${esc(time||'지금')}</span></div><div class="x">${esc(text)}</div>${extra||''}</div>`;return c;
 }
 function lockGroups(){
   const g=[];
-  S.kakao.forEach(r=>{if(r.unread>0){const ms=r.msgs.filter(m=>!m.date&&m.from!=='나');const last=ms[ms.length-1];g.push({key:'kakao:'+r.id,app:'kakao',title:r.name,text:(r.group?last.from+': ':'')+preview(last),time:timeLabel(last.t),n:r.unread,go:()=>openApp('kakao',r.id)})}});
+  S.kakao.forEach(r=>{if(r.unread>0){const ms=r.msgs.filter(m=>!m.date&&m.from!=='나');const last=ms[ms.length-1];g.push({key:'kakao:'+r.id,app:'kakao',title:r.name,text:gp(r,last)+preview(last),time:timeLabel(last.t),n:r.unread,go:()=>openApp('kakao',r.id)})}});
   if(S.missed>0)g.push({key:'phone',app:'phone',title:'부재중 전화',text:PN+(S.missed>1?` (${S.missed}건)`:''),time:timeLabel(S.calls.find(c=>c.type==='missed').t),n:S.missed,go:()=>openApp('phone')});
   S.sms.forEach(r=>{if(r.unread>0){const ms=r.msgs.filter(m=>!m.date&&m.from!=='나');const last=ms[ms.length-1];g.push({key:'sms:'+r.id,app:'sms',title:r.name,text:preview(last),time:timeLabel(last.t),n:r.unread,go:()=>openApp('sms',r.id)})}});
   const pr=['kakao:yb','phone','sms:ybmom'];
@@ -1006,7 +1029,7 @@ function lockGroups(){
 function timeLabel(t){if(!t)return '';const n=nowMin();const[h,m]=t.split(':').map(Number);const d=n-(h*60+m);if(d<=0)return '지금';if(d<60)return d+'분 전';return kt(t)}
 function rainItems(){
   const it=[];
-  S.kakao.forEach(r=>{const ms=r.msgs.filter(m=>!m.date);ms.slice(ms.length-r.unread).forEach(m=>it.push({app:'kakao',title:r.name,text:(r.group?m.from+': ':'')+preview(m),t:m.t}))});
+  S.kakao.forEach(r=>{const ms=r.msgs.filter(m=>!m.date);ms.slice(ms.length-r.unread).forEach(m=>it.push({app:'kakao',title:r.name,text:gp(r,m)+preview(m),t:m.t}))});
   S.sms.forEach(r=>{const ms=r.msgs.filter(m=>!m.date);ms.slice(ms.length-r.unread).forEach(m=>it.push({app:'sms',title:r.name,text:preview(m),t:m.t}))});
   Z.missedTimes.forEach(t=>it.push({app:'phone',title:'부재중 전화',text:PN,t}));
   it.sort((a,b)=>a.t.localeCompare(b.t));
@@ -1160,7 +1183,7 @@ function ensureToday(r){const ds=r.msgs.filter(m=>m.date);const last=ds[ds.lengt
 function pushMsg(app,id,m,silent){
   const r=room(app,id);ensureToday(r);m.t=m.t||hhmm();r.msgs.push(m);r.ts=++S.ord+100;
   if(isViewing(app,id)){appendLive(app,r,m)}
-  else if(m.from!=='나'){r.unread++;if(!silent)notify(app,r.name,(r.group?m.from+': ':'')+preview(m),()=>openApp(app,id))}
+  else if(m.from!=='나'){r.unread++;if(!silent)notify(app,r.name,gp(r,m)+preview(m),()=>openApp(app,id))}
   updateBadges();if(S.view===app&&!S.sub)APPS[app].render(curApp());
 }
 function appendLive(app,r,m){
@@ -1171,7 +1194,7 @@ function appendLive(app,r,m){
 
 /* ---------- KakaoTalk ---------- */
 APPS.kakao={render(a){if(S.sub)kThread(S.sub,true);else kList()}};
-function kAvatar(r,small){if(r.group)return `<div class="kav grp"><i>수</i><i>다</i><i>나</i></div>`;if(r.avatar)return `<div class="kav" style="${bg(r.avatar)}"></div>`;return `<div class="kav">${esc(r.name[0])}</div>`}
+function kAvatar(r,small){if(r.group){const n=r.initials||['수','다','나'];return `<div class="kav grp"><i>${esc(n[0])}</i><i>${esc(n[1])}</i><i>${esc(n[2])}</i></div>`}if(r.avatar)return `<div class="kav" style="${bg(r.avatar)}"></div>`;return `<div class="kav">${esc(r.name[0])}</div>`}
 function lastOf(r){const ms=r.msgs.filter(m=>!m.date);return ms[ms.length-1]||{t:'00:00',text:''}}
 function lastLabel(r){let d=null,seen=false;for(let i=r.msgs.length-1;i>=0;i--){const m=r.msgs[i];if(!m.date){seen=true;continue}if(seen){d=m.date;break}}
   const l=lastOf(r);if(!d||d===Z.todaySep)return kt(l.t);const mm=d.match(/(\d+)월 (\d+)일/);return mm?`${mm[1]}월 ${mm[2]}일`:kt(l.t)}
@@ -1189,7 +1212,8 @@ function kList(){
 function kThread(id,slide){
   S.sub=id;const r=room('kakao',id);r.unread=0;updateBadges();
   const p=page('kthr',slide);
-  navBar(p,{back:'',title:`${esc(r.name)}${r.group?`<small>${r.members}</small>`:''}`,right:`<svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 6h16M3 11h16M3 16h16" stroke="#222" stroke-width="2" stroke-linecap="round"/></svg>`,onBack:kList});
+  const isFam=id==='fam';
+  navBar(p,{back:'',title:`${esc(r.name)}${r.group?`<small class="mem">${r.members}</small>`:''}`,right:isFam?`<span class="leave ${S.f.leaveHint?'hl':''}">나가기</span>`:`<svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 6h16M3 11h16M3 16h16" stroke="#222" stroke-width="2" stroke-linecap="round"/></svg>`,onBack:kList,onRight:isFam?leaveFam:null});
   const sc=el('div','scroll');const box=el('div','kmsgs');sc.appendChild(box);p.appendChild(sc);
   r.msgs.forEach(m=>kAppend(r,m,box));
   if(S.typing===id)showTyping();
@@ -1199,6 +1223,7 @@ function kThread(id,slide){
 }
 function kAppend(r,m,box){
   if(m.date){box.appendChild(el('div','dsep',esc(m.date)));return}
+  if(m.sys){const e=el('div','ksys',esc(m.text));const ty=box.querySelector('.typrow');if(ty)box.insertBefore(e,ty);else box.appendChild(e);return}
   const me=m.from==='나';const prevRow=box.lastElementChild;
   const cont=prevRow&&prevRow.classList.contains('krow')&&!prevRow.classList.contains('typrow')&&prevRow.dataset.from===m.from;
   if(cont&&prevRow.dataset.t===m.t){const pt=prevRow.querySelector('.kt');if(pt)pt.textContent=''}
@@ -1209,7 +1234,7 @@ function kAppend(r,m,box){
   else bub=`<div class="kb">${esc(m.text)}</div>`;
   const react=m.react?`<div class="kreact">${m.react==='하트'?'<span style="color:#ff4d6d">♥</span>':'<span style="color:#21a35b">✔</span>'} 1</div>`:'';
   if(me){row.innerHTML=`<div class="kbody" style="align-items:flex-end"><div class="kline"><span class="kt">${kt(m.t)}</span>${bub}</div>${react}</div>`}
-  else{const av=cont?'<div class="kav blank"></div>':(r.group?`<div class="kav" style="background:${m.from==='수진'?'#b9c8d8':'#e6b8a2'}">${esc(m.from[0])}</div>`:kAvatar(r).replace('kav','kav'));
+  else{const av=cont?'<div class="kav blank"></div>':(r.group?(m.from===PN?kAvatar(room('kakao','yb')):`<div class="kav" style="background:${m.from==='수진'?'#b9c8d8':m.from==='다현'?'#e6b8a2':'#c4a484'}">${esc(m.from[0])}</div>`):kAvatar(r));
     row.innerHTML=`${av}<div class="kbody">${cont?'':`<div class="kname">${esc(m.from)}</div>`}<div class="kline">${bub}<span class="kt">${kt(m.t)}</span></div>${react}</div>`}
   const ty=box.querySelector('.typrow');
   if(ty)box.insertBefore(row,ty);else box.appendChild(row);
@@ -1269,6 +1294,31 @@ function choose(txt){
 function afterCall1(){
   S.f.call1Done=true;if(S.f.pendingChoice){S.f.pendingChoice=false;refreshInput()}
   if(S.f.locShared)return;
+  if(!S.f.famStarted){startFam();return}
+  if(S.f.famLeft)askLoc();
+}
+function famSay(from,text){pushMsg('kakao','fam',{from,text})}
+function startFam(){
+  const F=SC.fam;S.f.famStarted=true;
+  S.kakao.push({id:'fam',name:F.name,group:true,members:3,initials:F.initials,unread:0,msgs:[],ts:0});
+  enqueue(async()=>{
+    await wait(RM?50:1400);if(S.f.famLeft)return;pushMsg('kakao','fam',{sys:true,text:F.invite});
+    for(const l of F.yb){await wait(RM?30:rnd(900,1500));if(S.f.famLeft)return;famSay(PN,l)}
+    await wait(RM?30:1200);if(S.f.famLeft)return;const r=room('kakao','fam');r.members=2;pushMsg('kakao','fam',{sys:true,text:F.leftSys});
+    const mem=isViewing('kakao','fam')&&curApp().querySelector('.nav .mem');if(mem)mem.textContent='2';
+    for(const l of F.momShock){await wait(RM?30:rnd(450,850));if(S.f.famLeft)return;famSay(F.mom,l)}
+    S.leaveT=setTimeout(()=>{if(S.f.famLeft)return;S.f.leaveHint=true;
+      enqueue(async()=>{if(S.f.famLeft)return;await ybSay(F.leaveHint);const b=isViewing('kakao','fam')&&curApp().querySelector('.leave');if(b)b.classList.add('hl');if(!S.f.famLeft)hint('단톡방 위의 나가기를 눌러 보세요')})},D.timers.leaveHintSeconds*1000);
+    (async()=>{for(const l of F.nag){await wait(RM?50:(F.nagGap||2.6)*1000);if(S.f.famLeft||!room('kakao','fam'))return;famSay(F.mom,l)}})();
+  });
+}
+function leaveFam(){
+  alertBox('채팅방 나가기','나가면 대화 내용이 모두 삭제되고 채팅 목록에서도 사라져요.','나가기',()=>{
+    S.f.famLeft=true;clearTimeout(S.leaveT);S.kakao=S.kakao.filter(r=>r.id!=='fam');updateBadges();kList();toast('채팅방에서 나왔어요');hint('');
+    enqueue(async()=>{await wait(RM?50:1300);await ybSay(SC.fam.afterLeave)});askLoc();
+  },true);
+}
+function askLoc(){
   enqueue(async()=>{await wait(900);await ybSay(SC.locReq);S.f.plusBlink=true;refreshInput();
     if(!S.f.noLocSent){clearTimeout(S.noLocT);S.noLocT=setTimeout(()=>{if(!S.f.locShared&&!S.f.noLocSent){S.f.noLocSent=true;enqueue(()=>ybSay(SC.noLoc))}},D.timers.noLocationSeconds*1000)}
   });
