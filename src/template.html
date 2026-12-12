@@ -451,6 +451,7 @@ const DATA = {
       '창밖 봐 봐. 하늘 개었다. 아까까지 그렇게 흐리더니',
       '내려오지 마. 내가 올라갈게. 문만 열어 줘'
     ],
+    finalPhoto: 'flowers',   // 화면 끄면 마지막 카톡과 함께 오는 사진
     final: '오늘 문 열어 줘서 고마워. 이제 너 혼자 울게 두는 일 없을 거야. 사랑해'
   }
 };
@@ -652,6 +653,8 @@ body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:#c9cbd0;back
 .nav .rb .leave.hl{background:#fee500;animation:blink 1s ease-in-out infinite}
 .kav.dpic{background:#a9bccf;overflow:hidden;padding:5px 5px 0}
 .ring-av.dpic{background:#8e8e93;overflow:hidden;padding:18px 18px 0}
+.kb.kimg{padding:0;overflow:hidden;background:none!important;border-radius:14px!important;cursor:pointer;line-height:0}
+.kb.kimg img{display:block;width:170px;height:auto;border-radius:14px}
 .kb.deleted{color:#888;display:flex;gap:5px;align-items:center}
 .kt{font-size:10.5px;color:#556;white-space:nowrap;flex-shrink:0}
 .kt:empty{display:none}
@@ -1046,7 +1049,7 @@ function updateBadges(){
 
 /* ---------- notifications ---------- */
 function gp(r,m){return r.group&&m.from&&!m.sys?m.from+': ':''}
-function preview(m){if(m.sys)return m.text;if(m.deleted)return '삭제된 메시지입니다';if(m.type==='loc')return '위치를 공유했어요';return m.text}
+function preview(m){if(m.sys)return m.text;if(m.type==='img')return '사진을 보냈습니다.';if(m.deleted)return '삭제된 메시지입니다';if(m.type==='loc')return '위치를 공유했어요';return m.text}
 function ncard(app,title,text,time,extra){
   const c=el('div','nc');c.innerHTML=`<div class="ai">${IC[app]}</div><div class="b"><div class="h"><span>${esc(title)}</span><span>${esc(time||'지금')}</span></div><div class="x">${esc(text)}</div>${extra||''}</div>`;return c;
 }
@@ -1098,6 +1101,7 @@ $('#pwr').onclick=()=>{
   setTimeout(()=>{S.power='sleep';S.unlocked=false;closeModal();$('#banner').classList.remove('show');
     ['lock','pass','appwrap','home','callwrap'].forEach(i=>show(i,false));SCR.classList.add('off');show('off',true);$('#off .t').textContent='눌러서 화면 켜기';bo.classList.remove('on');hint('화면을 눌러 다시 켜 보세요');
     if(S.f.stage5&&!S.f.finalSent){S.f.finalSent=true;setTimeout(()=>{
+      if(SC.finalPhoto)pushMsg('kakao','yb',{from:PN,type:'img',src:SC.finalPhoto},true);
       pushMsg('kakao','yb',{from:PN,text:SC.final},true);
       if(S.power==='sleep'){wake()}else if(S.unlocked){banner('kakao',PN,SC.final,()=>openApp('kakao','yb'))}else{renderLockSummary(false)}
       vibrate(900,.5);hint('마지막 카톡이 왔어요');
@@ -1264,12 +1268,14 @@ function kAppend(r,m,box){
   const row=el('div','krow '+(me?'me':'other')+(cont?' cont':''));row.dataset.from=m.from;row.dataset.t=m.t;
   let bub;
   if(m.deleted)bub=`<div class="kb deleted"><svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" stroke="#999" stroke-width="1.3" fill="none"/><path d="M7 3.5v4.2M7 9.6v.6" stroke="#999" stroke-width="1.4" stroke-linecap="round"/></svg>삭제된 메시지입니다</div>`;
+  else if(m.type==='img')bub=`<div class="kb kimg"><img src="${img(m.src)}" alt=""></div>`;
   else if(m.type==='loc')bub=`<div class="kb loc"><div class="mp">${miniMap()}</div><div class="lt"><b>위치 공유</b>${esc(D.map.me.addr)}</div></div>`;
   else bub=`<div class="kb">${esc(m.text)}</div>`;
   const react=m.react?`<div class="kreact">${m.react==='하트'?'<span style="color:#ff4d6d">♥</span>':'<span style="color:#21a35b">✔</span>'} 1</div>`:'';
   if(me){row.innerHTML=`<div class="kbody" style="align-items:flex-end"><div class="kline"><span class="kt">${kt(m.t)}</span>${bub}</div>${react}</div>`}
   else{const av=cont?'<div class="kav blank"></div>':(r.group?(m.from===PN?kAvatar(room('kakao','yb')):`<div class="kav" style="background:${m.from==='수진'?'#b9c8d8':m.from==='다현'?'#e6b8a2':'#c4a484'}">${esc(m.from[0])}</div>`):kAvatar(r));
     row.innerHTML=`${av}<div class="kbody">${cont?'':`<div class="kname">${esc(m.from)}</div>`}<div class="kline">${bub}<span class="kt">${kt(m.t)}</span></div>${react}</div>`}
+  const ki=row.querySelector('.kimg');if(ki)ki.onclick=()=>{const v=el('div','viewer',`<div class="vt"><span class="bk">${backSvg}</span><div class="c"><b>${esc(m.from)}</b>${kt(m.t)}</div><span style="width:24px"></span></div><div class="im" style="${bg(m.src)}"></div><div class="nv"></div>`);curApp().appendChild(v);setSB('light');v.querySelector('.bk').onclick=()=>{v.remove();setSB('dark')}};
   const ty=box.querySelector('.typrow');
   if(ty)box.insertBefore(row,ty);else box.appendChild(row);
 }
