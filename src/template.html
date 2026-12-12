@@ -193,8 +193,10 @@ const DATA = {
     naverRecent: ['상견례 선물 추천', '상견례 원피스 색'],
     opening: [
       { t: '15:01', text: '준비하고 있어?' },
-      { t: '15:01', text: '나는 넥타이 지금 세 번째 다시 매는 중이야 ㅋㅋㅋ' },
-      { t: '15:02', text: '너는 뭐 입어? 아 아니다 말하지 마. 이따 직접 볼래' }
+      { t: '15:01', text: '나 지금 너무 긴장돼' },
+      { t: '15:02', text: '너는 오늘 뭐 입을 거야?' },
+      { t: '15:02', text: '아니다 말하지 마' },
+      { t: '15:02', text: '이따가 직접 볼래 ㅎㅎ' }
     ],
     chapterText: '그리고 일주일 뒤',
     chat: {
@@ -398,7 +400,9 @@ const DATA = {
             ['그럼 나랑 계속 카톡하자 ㅎㅎ', '나도 넥타이 매는 거 말고 할 게 없어'],
             ['심심하면 나 생각해. 나는 계속 네 생각 하는 중이야']
           ]},
-        { name: '인사', start: ['안녕', '하이', 'ㅎㅇ', '여보세요', '뭐해', '뭐하', '모해', '머해'],
+        { name: '뭐해', start: ['뭐해', '뭐하', '모해', '머해', '뭐함', '머함', '모함'],
+          replies: [['너 생각?ㅎㅎㅎㅎ'], ['너 생각?ㅎㅎㅎㅎ', '넥타이 매다가 또 너 생각했어'], ['너 생각?ㅎㅎㅎㅎ', '거울 보면서 인사 연습도 하고']] },
+        { name: '인사', start: ['안녕', '하이', 'ㅎㅇ', '여보세요'],
           replies: [['너 생각하고 있었지 ㅎㅎ'], ['넥타이랑 싸우는 중 ㅋㅋㅋ 너는 뭐 해?'], ['거울 보면서 인사 연습하는 중이었어', '비밀이야']] },
         { name: '이름', exact: ['영범아', '영범', '박영범', '영범씨', '자기야', '자기', '여보', '오빠', '영범이'],
           replies: [['응 왜 불러'], ['불러 주니까 좋다', '목소리로 들으면 더 좋은데'], ['응 나 여기 있어']] },
@@ -1024,9 +1028,15 @@ function setScene(part){
   const yb=S.kakao.find(r=>r.id==='yb');
   if(part===1&&yb){yb.msgs.push({date:Z.todaySep});S.logFrom=yb.msgs.length;P.opening.forEach(o=>yb.msgs.push({t:o.t,from:PN,text:o.text}));yb.unread=P.opening.length}
   if(part===2&&yb&&log&&log.length){const i=yb.msgs.findIndex(m=>m.date===P.todaySep);if(i>=0)yb.msgs.splice(i+1,0,...log);else yb.msgs.unshift({date:P.todaySep},...log)}
+  S.kakao.forEach(splitRoom);
   S.kakao.forEach((r,i)=>r.ts=S.kakao.length-i);S.sms.forEach((r,i)=>r.ts=S.sms.length-i);
   t0=Date.now();const[h,m]=Z.clock.split(':').map(Number);baseMin=h*60+m;
 }
+/* 한 말풍선에 문장이 여러 개면 문장마다 나눠서 보내요 (. ? ! 뒤, ㅋㅋ/ㅎㅎ 뒤에서 끊고 끝의 마침표는 지워요) */
+function splitMsg(t){if(typeof t!=='string'||/^\(.*\)$/.test(t.trim()))return[t];
+  return t.split(/(?<=[.?!])\s+|(?<=[ㅋㅎ]{2})\s+(?=[^ㅋㅎ\s])/).map(x=>x.trim().replace(/(?<!\.)\.$/,'')).filter(Boolean)}
+function splitRoom(r){r.msgs=r.msgs.flatMap(m=>{if(!m.text||m.sys||m.from==='나')return[m];const p=splitMsg(m.text);if(p.length<2&&p[0]===m.text)return[m];
+  return p.map((x,i)=>{const o=Object.assign({},m,{text:x});if(i<p.length-1)delete o.react;return o})})}
 function hasJong(w){const c=String(w).trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0}
 function maskName(n){n=String(n);if(n.length<=1)return n;if(n.length===2)return n[0]+'*';return n[0]+'*'.repeat(n.length-2)+n[n.length-1]}
 function applyName(obj,name){
@@ -1170,8 +1180,8 @@ $('#pwr').onclick=()=>{
     ['lock','pass','appwrap','home','callwrap'].forEach(i=>show(i,false));SCR.classList.add('off');show('off',true);$('#off .t').textContent='눌러서 화면 켜기';bo.classList.remove('on');hint('화면을 눌러 다시 켜 보세요');
     if(S.f.stage5&&!S.f.finalSent){S.f.finalSent=true;setTimeout(()=>{
       if(SC.finalPhoto)pushMsg('kakao','yb',{from:PN,type:'img',src:SC.finalPhoto},true);
-      pushMsg('kakao','yb',{from:PN,text:SC.final},true);
-      if(S.power==='sleep'){wake()}else if(S.unlocked){banner('kakao',PN,SC.final,()=>openApp('kakao','yb'))}else{renderLockSummary(false)}
+      splitMsg(SC.final).forEach(x=>pushMsg('kakao','yb',{from:PN,text:x},true));
+      if(S.power==='sleep'){wake()}else if(S.unlocked){banner('kakao',PN,splitMsg(SC.final).slice(-1)[0],()=>openApp('kakao','yb'))}else{renderLockSummary(false)}
       vibrate(900,.5);hint('마지막 카톡이 왔어요');
     },1600)}
   },RM?50:380);
@@ -1385,7 +1395,7 @@ function miniMap(){return `<svg width="210" height="104" viewBox="0 0 210 104"><
 /* ---------- story script ---------- */
 function enqueue(fn){S.q=S.q.then(fn).catch(e=>console.error(e));return S.q}
 async function ybSay(lines){
-  for(const text of lines){
+  for(const text of lines.flatMap(splitMsg)){
     S.typing='yb';showTyping();await wait(RM?60:rnd(350,700));S.typing=null;hideTyping();
     pushMsg('kakao','yb',{from:PN,text});
   }
@@ -1411,13 +1421,13 @@ function startFam(){
   S.kakao.push({id:'fam',name:F.name,group:true,members:3,initials:F.initials,unread:0,msgs:[],ts:0});
   enqueue(async()=>{
     await wait(RM?50:1400);if(S.f.famLeft)return;pushMsg('kakao','fam',{sys:true,text:F.invite});
-    for(const l of F.yb){await wait(RM?30:rnd(900,1500));if(S.f.famLeft)return;famSay(PN,l)}
+    for(const l of F.yb.flatMap(splitMsg)){await wait(RM?30:rnd(900,1500));if(S.f.famLeft)return;famSay(PN,l)}
     await wait(RM?30:1200);if(S.f.famLeft)return;const r=room('kakao','fam');r.members=2;pushMsg('kakao','fam',{sys:true,text:F.leftSys});
     const mem=isViewing('kakao','fam')&&curApp().querySelector('.nav .mem');if(mem)mem.textContent='2';
-    for(const l of F.momShock){await wait(RM?30:rnd(450,850));if(S.f.famLeft)return;famSay(F.mom,l)}
+    for(const l of F.momShock.flatMap(splitMsg)){await wait(RM?30:rnd(450,850));if(S.f.famLeft)return;famSay(F.mom,l)}
     S.leaveT=setTimeout(()=>{if(S.f.famLeft)return;S.f.leaveHint=true;
       enqueue(async()=>{if(S.f.famLeft)return;await ybSay(F.leaveHint);const b=isViewing('kakao','fam')&&curApp().querySelector('.leave');if(b)b.classList.add('hl');if(!S.f.famLeft)hint('단톡방 위의 나가기를 눌러 보세요')})},D.timers.leaveHintSeconds*1000);
-    (async()=>{for(const l of F.nag){await wait(RM?50:(F.nagGap||2.6)*1000);if(S.f.famLeft||!room('kakao','fam'))return;famSay(F.mom,l)}})();
+    (async()=>{for(const l of F.nag.flatMap(splitMsg)){await wait(RM?50:(F.nagGap||2.6)*1000);if(S.f.famLeft||!room('kakao','fam'))return;famSay(F.mom,l)}})();
   });
 }
 function leaveFam(){
@@ -1467,7 +1477,7 @@ function findReply(text){
   return pickR('_fb',C.fallback);
 }
 async function ybChat(lines){
-  for(const l of lines){if(l==='(잠시 후)'){await wait(RM?50:2200);continue}
+  for(const l of lines.flatMap(splitMsg)){if(l==='(잠시 후)'){await wait(RM?50:2200);continue}
     S.typing='yb';showTyping();await wait(RM?60:Math.min(1700,450+l.length*45));S.typing=null;hideTyping();pushMsg('kakao','yb',{from:PN,text:l})}
 }
 function userSend(text){
