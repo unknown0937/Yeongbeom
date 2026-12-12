@@ -199,7 +199,7 @@ const DATA = {
     chapterText: '그리고 일주일 뒤',
     chat: {
       endAfter: 10,     // 내가 이만큼 보내면 영범이가 출발하며 대화가 끝나요
-      suggestions: ['나 너무 떨려', '어머님이 나 안 좋아하시면 어떡해?', '뭐 입고 갈까?', '보고 싶어', '몇 시에 데리러 와?', '점심 아직 안 먹었어', '너도 떨려?', '사랑해'],
+      suggestions: [],   // 비워 두면 추천 답장 버튼 없이 자유롭게 입력해요
       intents: [
         { name: '마무리', end: true, when: ['이따봐', '이따보자', '준비하러', '준비해야', '씻으러', '끊을게', '가볼게', '나갈준비', '화장하러', '그만할게', '이제가야', '나중에얘기'],
           replies: [['응 이따 봐 ㅎㅎ'], ['알았어. 천천히 준비해']] },
@@ -1487,7 +1487,7 @@ function fillChips(box){
 }
 function chatInput(){
   const done=S.f.chatEnded||S.f.endQueued;const w=el('div','kwrap');
-  if(!done){const ch=el('div','kchips');w.appendChild(ch);fillChips(ch)}
+  if(!done&&(D.prologue.chat.suggestions||[]).length){const ch=el('div','kchips');w.appendChild(ch);fillChips(ch)}
   const row=el('div','kin',`<span class="plus">+</span><input class="f" type="text" enterkeyhint="send" autocomplete="off" maxlength="200" placeholder="${done?'영범이가 곧 출발해요':'메시지 입력'}" ${done?'disabled':''}><span class="snd"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8l12-6-4 13-2.5-5.5z" fill="#3c1e1e"/></svg></span>`);
   const inp=row.querySelector('input');
   const send=()=>{if(userSend(inp.value)){inp.value='';if(!S.f.endQueued)inp.focus()}};
