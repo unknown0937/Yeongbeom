@@ -13,7 +13,7 @@
    글자만 고치면 돼요. 따옴표(')와 쉼표(,)는 지우지 마세요. 시간은 24시간제(예: 14:22)로 적어요. */
 const DATA = {
   owner: { device: '{이름}의 iPhone', boot: '{이름}의 iPhone', askTitle: '이름을 입력해 주세요', askSub: '이 휴대폰의 주인이 될 이름이에요' },
-  partner: { name: '박영범', avatar: 'avatar' },
+  partner: { name: '박영범', avatar: '' },   // 프사로 쓸 그림 이름 ('avatar'). 비워 두면 기본 프사
 
   clock: '17:12',                 // 처음 켰을 때 시각 (이후 실제 시간만큼 흘러가요)
   lockDate: '12월 12일 토요일',
@@ -32,7 +32,7 @@ const DATA = {
 
   /* 카톡: from이 '나'면 내가 보낸 말. react는 '하트' 또는 '체크'. deleted:true는 삭제된 메시지 */
   kakao: [
-    { id: 'yb', name: '박영범', avatar: 'avatar', unread: 4, msgs: [
+    { id: 'yb', name: '박영범', avatar: '', defaultPic: true, unread: 4, msgs: [
       { date: '2026년 12월 4일 금요일' },
       { t: '23:10', from: '박영범', text: '내일 드디어다' },
       { t: '23:10', from: '박영범', text: '잘 자. 내일 예쁜 얼굴로 보자' },
@@ -650,6 +650,8 @@ body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:#c9cbd0;back
 .ksys{margin:12px auto 4px;background:rgba(0,0,0,.14);color:#fff;border-radius:12px;padding:4px 12px;font-size:12px;width:max-content;max-width:100%;text-align:center;word-break:keep-all}
 .nav .rb .leave{font-size:14px;font-weight:700;color:#333;padding:5px 12px;border-radius:14px;background:rgba(255,255,255,.55)}
 .nav .rb .leave.hl{background:#fee500;animation:blink 1s ease-in-out infinite}
+.kav.dpic{background:#a9bccf;overflow:hidden;padding:5px 5px 0}
+.ring-av.dpic{background:#8e8e93;overflow:hidden;padding:18px 18px 0}
 .kb.deleted{color:#888;display:flex;gap:5px;align-items:center}
 .kt{font-size:10.5px;color:#556;white-space:nowrap;flex-shrink:0}
 .kt:empty{display:none}
@@ -1225,7 +1227,8 @@ function appendLive(app,r,m){
 
 /* ---------- KakaoTalk ---------- */
 APPS.kakao={render(a){if(S.sub)kThread(S.sub,true);else kList()}};
-function kAvatar(r,small){if(r.group){const n=r.initials||['수','다','나'];return `<div class="kav grp"><i>${esc(n[0])}</i><i>${esc(n[1])}</i><i>${esc(n[2])}</i></div>`}if(r.avatar)return `<div class="kav" style="${bg(r.avatar)}"></div>`;return `<div class="kav">${esc(r.name[0])}</div>`}
+const SIL=`<svg viewBox="0 0 48 48" width="100%" height="100%"><circle cx="24" cy="19" r="8.5" fill="#fff"/><path d="M8 44c1.5-9 8-13.5 16-13.5S38.5 35 40 44z" fill="#fff"/></svg>`;
+function kAvatar(r,small){if(r.group){const n=r.initials||['수','다','나'];return `<div class="kav grp"><i>${esc(n[0])}</i><i>${esc(n[1])}</i><i>${esc(n[2])}</i></div>`}if(!r.avatar&&r.defaultPic)return `<div class="kav dpic">${SIL}</div>`;if(r.avatar)return `<div class="kav" style="${bg(r.avatar)}"></div>`;return `<div class="kav">${esc(r.name[0])}</div>`}
 function lastOf(r){const ms=r.msgs.filter(m=>!m.date);return ms[ms.length-1]||{t:'00:00',text:''}}
 function lastLabel(r){let d=null,seen=false;for(let i=r.msgs.length-1;i>=0;i--){const m=r.msgs[i];if(!m.date){seen=true;continue}if(seen){d=m.date;break}}
   const l=lastOf(r);if(!d||d===Z.todaySep)return kt(l.t);const mm=d.match(/(\d+)월 (\d+)일/);return mm?`${mm[1]}월 ${mm[2]}일`:kt(l.t)}
@@ -1431,11 +1434,11 @@ function chapter(){
 }
 
 /* ---------- calls ---------- */
-function callBg(){return `<div class="cbg" style="${bg(D.partner.avatar==='avatar'?D.wallpaper:D.partner.avatar)}"></div>`}
+function callBg(){return `<div class="cbg" style="${bg(D.wallpaper)}"></div>`}
 function incomingCall(){
   if(S.call||S.ringing||S.power!=='on')return;S.ringing=true;closeModal();$('#banner').classList.remove('show');
   const C=$('#callwrap');show('callwrap',true);setSB('light');$('#pwr').hidden=true;
-  C.innerHTML=`${callBg()}<div class="cl-top"><div class="sm">휴대전화</div><div class="nmx">${esc(PN)}</div></div><div class="ring-av" style="${bg(D.partner.avatar)}"></div>
+  C.innerHTML=`${callBg()}<div class="cl-top"><div class="sm">휴대전화</div><div class="nmx">${esc(PN)}</div></div><div class="ring-av${D.partner.avatar?'':' dpic'}" style="${D.partner.avatar?bg(D.partner.avatar):''}">${D.partner.avatar?'':SIL}</div>
   <div class="cl-btns"><div class="cl-btn dec"><i>${endSvg}</i>거절</div><div class="cl-btn acc"><i>${phoneSvg('#fff',34)}</i>수락</div></div>`;
   const vib=setInterval(()=>vibrate(500,.5),1200);vibrate(500,.5);
   const stop=()=>{clearInterval(vib);clearTimeout(S.ringT);S.ringing=false};
