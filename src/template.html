@@ -156,7 +156,7 @@ const DATA = {
 
   /* 네이버 최근 검색어 (오래된 것 → 최근 순) */
   naver: {
-    recent: ['상견례 선물 추천', '상견례 원피스 색', '남자친구 어머니 반대', '결혼 반대 헤어져야 할까', '헤어지자고 한 거 후회', '망원동 투룸 전세'],
+    recent: ['상견례 옷차림', '상견례 선물 추천', '상견례 원피스 색', '남자친구 어머니 반대', '결혼 반대 헤어져야 할까', '헤어지자고 한 거 후회', '망원동 투룸 전세'],
     news: ['서울 오늘 밤 영하 6도, 내일 아침 올겨울 가장 추워', '연말 데이트 명소 열 곳, 올해는 한강 따라 걸어볼까', '망원시장 겨울 먹거리 장터 이번 주말까지']
   },
 
@@ -190,7 +190,7 @@ const DATA = {
       { name: '수진', type: 'in', t: '19:02', day: '어제', dur: '3분 21초' },
       { name: '엄마', type: 'out', t: '20:40', day: '12월 3일', dur: '5분 2초' }
     ],
-    naverRecent: ['상견례 선물 추천', '상견례 원피스 색'],
+    naverRecent: ['시어머니 첫인상 좋게 보이는 법', '상견례 선물 추천', '상견례 예절 하면 안 되는 말', '상견례 인사말', '상견례 원피스 색', '상견례 옷차림 여자 겨울', '상견례 옷차림'],
     opening: [
       { t: '15:01', text: '준비하고 있어?' },
       { t: '15:01', text: '나 지금 너무 긴장돼' },
@@ -200,7 +200,8 @@ const DATA = {
     ],
     chapterText: '그리고 일주일 뒤',
     chat: {
-      endAfter: 10,     // 내가 이만큼 보내면 영범이가 출발하며 대화가 끝나요
+      seconds: 120,     // 첫 메시지를 보낸 뒤 이만큼(초) 지나면 영범이가 출발하며 대화가 끝나요
+      endAfter: 0,      // 0이 아니면 내가 이만큼 보냈을 때도 끝나요
       suggestions: [],   // 비워 두면 추천 답장 버튼 없이 자유롭게 입력해요
       intents: [
         { name: '마무리', end: true, when: ['이따봐', '이따보자', '준비하러', '준비해야', '씻으러', '끊을게', '가볼게', '나갈준비', '화장하러', '그만할게', '이제가야', '나중에얘기'],
@@ -1480,10 +1481,16 @@ async function ybChat(lines){
   for(const l of lines.flatMap(splitMsg)){if(l==='(잠시 후)'){await wait(RM?50:2200);continue}
     S.typing='yb';showTyping();await wait(RM?60:Math.min(1700,450+l.length*45));S.typing=null;hideTyping();pushMsg('kakao','yb',{from:PN,text:l})}
 }
+let chatTimer=null;
+function timeUp(){
+  if(S.part!==1||S.f.endQueued||S.f.chatEnded)return;S.f.endQueued=true;refreshInput();
+  enqueue(async()=>{await wait(RM?50:1200);await ybChat(D.prologue.ending);S.f.chatEnded=true;refreshInput();chapter()});
+}
 function userSend(text){
   text=String(text||'').trim();if(!text||S.f.chatEnded||S.f.endQueued)return false;
   pushMsg('kakao','yb',{from:'나',text});S.chatN=(S.chatN||0)+1;
-  const r=findReply(text);const end=r.end||S.chatN>=D.prologue.chat.endAfter;if(end)S.f.endQueued=true;
+  const C=D.prologue.chat;if(S.chatN===1&&C.seconds){clearTimeout(chatTimer);chatTimer=setTimeout(timeUp,C.seconds*1000)}
+  const r=findReply(text);const end=r.end||(C.endAfter>0&&S.chatN>=C.endAfter);if(end){S.f.endQueued=true;clearTimeout(chatTimer)}
   enqueue(async()=>{await wait(RM?50:rnd(500,900));await ybChat(r.say);if(r.ask)S.ctx=r.ask;
     if(end){await wait(RM?50:1000);await ybChat(D.prologue.ending);S.f.chatEnded=true;refreshInput();chapter()}});
   if(end)refreshInput();else fillChips();
