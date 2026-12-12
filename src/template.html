@@ -1583,7 +1583,7 @@ APPS.photos={render(a){
 function viewer(i){
   const a=curApp();let v=a.querySelector('.viewer');if(v)v.remove();setSB('light');
   const ph=S.photos[i];const[y,m,d]=ph.date.split('-').map(Number);
-  v=el('div','viewer',`<div class="vt"><span class="bk">${backSvg}</span><div class="c"><b>${esc(ph.place)}</b>${y}년 ${m}월 ${d}일</div><span style="width:24px"></span></div><div class="im" style="${bg(ph.src)}"></div><div class="cap">${esc(ph.title)}</div><div class="nv"><span class="pv ${i===0?'dis':''}">‹</span><span class="nx ${i===S.photos.length-1?'dis':''}">›</span></div>`);
+  v=el('div','viewer',`<div class="vt"><span class="bk">${backSvg}</span><div class="c"><b>${esc(ph.place)}</b>${y}년 ${m}월 ${d}일</div><span style="width:24px"></span></div><div class="im" style="${bg(ph.src)}"></div><div class="nv"><span class="pv ${i===0?'dis':''}">‹</span><span class="nx ${i===S.photos.length-1?'dis':''}">›</span></div>`);
   a.appendChild(v);v.style.animation=a.dataset.vopen?'none':'';a.dataset.vopen='1';
   v.querySelector('.bk').onclick=()=>{v.remove();delete a.dataset.vopen;setSB('dark')};
   v.querySelector('.pv').onclick=()=>{if(i>0)viewer(i-1)};v.querySelector('.nx').onclick=()=>{if(i<S.photos.length-1)viewer(i+1)};
