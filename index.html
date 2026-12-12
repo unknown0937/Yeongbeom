@@ -21,6 +21,7 @@ const DATA = {
   battery: 62,
   weather: { place: '서울 마포구', temp: '-1°', hi: '2°', lo: '-6°', before: '흐림', after: '맑음' },
 
+  anyPin: true,                   // true면 아무 숫자 4자리나 열려요. false면 아래 pin만 맞아요
   pin: '0612',
   hint: '우리 첫 데이트 날 (6월 12일)',
   hintAfter: 4,
@@ -849,7 +850,7 @@ function openPass(){
   const paint=()=>dots.forEach((d,i)=>d.classList.toggle('f',i<code.length));
   const press=n=>{if(busy)return;if(code.length<D.pin.length){code+=n;paint()}
     if(code.length===D.pin.length){busy=true;setTimeout(()=>{
-      if(code===D.pin){document.removeEventListener('keydown',kd);S.unlocked=true;S.ever=true;show('pass',false);show('lock',false);goHome();hint('카카오톡부터 열어 볼까요?')}
+      if(D.anyPin||code===D.pin){document.removeEventListener('keydown',kd);S.unlocked=true;S.ever=true;show('pass',false);show('lock',false);goHome();hint('카카오톡부터 열어 볼까요?')}
       else{fails++;const dw=P.querySelector('.dots');dw.classList.remove('shake');void dw.offsetWidth;dw.classList.add('shake');P.querySelector('.err').textContent='암호가 맞지 않아요';vibrate(300,.6);
         if(fails>=D.hintAfter)P.querySelector('.hnt').textContent='힌트: '+D.hint;
         setTimeout(()=>{code='';paint();busy=false},450)}
